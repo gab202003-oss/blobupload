@@ -1,21 +1,18 @@
-import { put } from '@vercel/blob';
+import { list } from '@vercel/blob';
 import { NextResponse } from 'next/server';
 
-export async function POST(request: Request): Promise<NextResponse> {
-  const { searchParams } = new URL(request.url);
-  const filename = searchParams.get('filename');
+export async function GET(): Promise<NextResponse> {
+  try {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+      return NextResponse.json({ error: 'BLOB_READ_WRITE_TOKEN is not set' }, { status: 500 });
+    }
 
-  if (!filename) {
-    return NextResponse.json({ error: 'Filename is required' }, { status: 400 });
+    const { blobs } = await list();
+    return NextResponse.json({ blobs });
+
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('List error:', message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
-
-  if (!request.body) {
-    return NextResponse.json({ error: 'No file body provided' }, { status: 400 });
-  }
-
-  const blob = await put(filename, request.body, {
-    access: 'public',
-  });
-
-  return NextResponse.json(blob);
 }
